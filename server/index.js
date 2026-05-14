@@ -11,7 +11,8 @@ app.use(express.json());
 // routes
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/expenses", require("./routes/expenseRoutes"));
-
+app.use("/api/admin", require("./routes/adminRoutes"));
+app.use("/api/categories", require("./routes/categoryRoutes"));
 // MongoDB
 mongoose.connect(process.env.MONGO_URI)
   .then(() => {

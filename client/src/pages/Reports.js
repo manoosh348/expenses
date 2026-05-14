@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useSelector } from "react-redux";
 import api from "../api";
 import { useDispatch } from "react-redux";
@@ -15,29 +15,32 @@ const CATEGORY_ICONS = {
 
 export default function Reports() {
   const dispatch = useDispatch();
-  const expenses = useSelector((state) => state.expense.list); // ✅ from store
+  const expenses = useSelector((state) => state.expense.list);
 
   const [filtered, setFiltered] = useState([]);
   const [filterType, setFilterType] = useState("month");
   const [selectedMonth, setSelectedMonth] = useState("");
   const [selectedYear, setSelectedYear] = useState("");
 
+  // ✅ FIX: Wrap load in useCallback to make it stable
+  const load = useCallback(async () => {
+    try {
+      const res = await api.get("/expenses", {
+        headers: { Authorization: localStorage.getItem("token") },
+      });
+      dispatch(setExpenses(res.data || []));
+    } catch (err) {
+      console.error("Error loading expenses:", err);
+    }
+  }, [dispatch]);
+
+  // ✅ FIX: Add load to dependency array
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
-  useEffect(() => {
-    applyFilter();
-  }, [expenses, filterType, selectedMonth, selectedYear]);
-
-  const load = async () => {
-    const res = await api.get("/expenses", {
-      headers: { Authorization: localStorage.getItem("token") },
-    });
-    dispatch(setExpenses(res.data || [])); // ✅ sync to store
-  };
-
-  const applyFilter = () => {
+  // ✅ FIX: Wrap applyFilter in useCallback to make it stable
+  const applyFilter = useCallback(() => {
     let data = [...expenses];
 
     if (filterType === "month" && selectedMonth !== "") {
@@ -55,7 +58,12 @@ export default function Reports() {
     }
 
     setFiltered(data);
-  };
+  }, [expenses, filterType, selectedMonth, selectedYear]);
+
+  // ✅ FIX: Add applyFilter to dependency array
+  useEffect(() => {
+    applyFilter();
+  }, [applyFilter]);
 
   // ✅ Dynamically build category totals from actual data
   const categoryTotals = filtered.reduce((acc, e) => {
@@ -119,7 +127,9 @@ export default function Reports() {
       {/* ✅ DYNAMIC CATEGORY CARDS */}
       <div style={styles.cardsContainer}>
         {Object.keys(categoryTotals).length === 0 ? (
-          <p style={{ color: "#888" }}>No expenses found for this period.</p>
+          <p style={{ color: "#888", gridColumn: "1/-1", textAlign: "center" }}>
+            No expenses found for this period.
+          </p>
         ) : (
           Object.entries(categoryTotals).map(([cat, amount]) => (
             <div
@@ -128,8 +138,11 @@ export default function Reports() {
               onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.05)")}
               onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
             >
-              <h3>{CATEGORY_ICONS[cat] || "📦"} {cat.charAt(0).toUpperCase() + cat.slice(1)}</h3>
-              <p style={styles.amount}>{amount} OMR</p>
+              <h3>
+                {CATEGORY_ICONS[cat] || "📦"}{" "}
+                {cat.charAt(0).toUpperCase() + cat.slice(1)}
+              </h3>
+              <p style={styles.amount}>{amount.toFixed(2)} OMR</p>
             </div>
           ))
         )}
@@ -137,7 +150,7 @@ export default function Reports() {
 
       {/* TOTAL */}
       <div style={styles.totalBox}>
-        💰 Total: {total} OMR
+        💰 Total: {total.toFixed(2)} OMR
       </div>
     </div>
   );
@@ -147,41 +160,50 @@ const styles = {
   page: {
     minHeight: "100vh",
     padding: 30,
-    background: "linear-gradient(135deg, #eef2f3, #dfe9f3)"
+    background: "linear-gradient(135deg, #eef2f3, #dfe9f3)",
   },
   title: {
     textAlign: "center",
     marginBottom: 30,
-    color: "#2c3e50"
+    color: "#2c3e50",
+    fontSize: 28,
+    fontWeight: "bold",
   },
   filterBox: {
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
-    gap: 10,
+    gap: 15,
     background: "white",
-    padding: 15,
+    padding: 20,
     borderRadius: 12,
     boxShadow: "0 4px 10px rgba(0,0,0,0.1)",
-    marginBottom: 30
+    marginBottom: 30,
+    flexWrap: "wrap",
   },
-  label: { fontWeight: "bold" },
+  label: {
+    fontWeight: "bold",
+    color: "#2c3e50",
+  },
   select: {
     padding: 10,
     borderRadius: 8,
-    border: "1px solid #ccc",
-    cursor: "pointer"
+    border: "1px solid #bdc3c7",
+    cursor: "pointer",
+    fontSize: 14,
   },
   input: {
     padding: 10,
     borderRadius: 8,
-    border: "1px solid #ccc"
+    border: "1px solid #bdc3c7",
+    fontSize: 14,
   },
   cardsContainer: {
     display: "flex",
     justifyContent: "center",
     gap: 20,
-    flexWrap: "wrap"
+    flexWrap: "wrap",
+    marginBottom: 30,
   },
   card: {
     background: "white",
@@ -190,12 +212,14 @@ const styles = {
     width: 200,
     textAlign: "center",
     boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-    transition: "0.3s"
+    transition: "transform 0.3s ease",
+    cursor: "pointer",
   },
   amount: {
     fontSize: 22,
     fontWeight: "bold",
-    color: "#27ae60"
+    color: "#27ae60",
+    margin: "10px 0 0 0",
   },
   totalBox: {
     marginTop: 30,
@@ -206,6 +230,6 @@ const styles = {
     borderRadius: 12,
     fontSize: 20,
     fontWeight: "bold",
-    boxShadow: "0 4px 10px rgba(0,0,0,0.2)"
-  }
+    boxShadow: "0 4px 10px rgba(0,0,0,0.2)",
+  },
 };

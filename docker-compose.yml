@@ -1,0 +1,42 @@
+services:
+  mongo:
+    image: mongo:6.0
+    platform: linux/amd64
+    container_name: expense_mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: expense_tracker
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: expense_server
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    depends_on:
+      - mongo
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: expense_client
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - CI=false                  # ✅ indented correctly under environment
+      - CHOKIDAR_USEPOLLING=true  # ✅ indented correctly under environment
+    depends_on:
+      - server
+
+volumes:
+  mongo_data:

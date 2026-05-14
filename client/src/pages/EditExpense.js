@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import api from "../api";
 
@@ -13,7 +13,8 @@ export default function EditExpense() {
     date: ""
   });
 
-  const loadExpense = async () => {
+  // ✅ FIX: Wrap loadExpense in useCallback to make it stable
+  const loadExpense = useCallback(async () => {
     try {
       const res = await api.get(`/expenses/${id}`, {
         headers: {
@@ -27,13 +28,14 @@ export default function EditExpense() {
       alert("Error loading expense");
       navigate("/home");
     }
-  };
+  }, [id, navigate]);
 
+  // ✅ FIX: Now loadExpense is stable, add it to dependency array
   useEffect(() => {
     loadExpense();
-  }, [id]);
+  }, [loadExpense]);
 
-  // 🔥 تحديث البيانات
+  // تحديث البيانات
   const updateExpense = async () => {
     try {
       await api.put(`/expenses/${id}`, form, {
