@@ -1,3 +1,4 @@
+// Manar Al-Khatri
 const jwt = require("jsonwebtoken");
 
 // ── Protect: verify token ──

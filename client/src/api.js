@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost:5000/api",
+  baseURL: "https://expenses-server-9lkp.onrender.com/api",
 });
 
 // ✅ automatically attach token to every request

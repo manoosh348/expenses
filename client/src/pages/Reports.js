@@ -1,7 +1,8 @@
+// Manar Al-Khatri
 import { useEffect, useState, useCallback } from "react";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import api from "../api";
-import { useDispatch } from "react-redux";
 import { setExpenses } from "../redux/expenseSlice";
 
 const CATEGORY_ICONS = {
@@ -15,6 +16,7 @@ const CATEGORY_ICONS = {
 
 export default function Reports() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const expenses = useSelector((state) => state.expense.list);
 
   const [filtered, setFiltered] = useState([]);
@@ -22,24 +24,19 @@ export default function Reports() {
   const [selectedMonth, setSelectedMonth] = useState("");
   const [selectedYear, setSelectedYear] = useState("");
 
-  // ✅ FIX: Wrap load in useCallback to make it stable
   const load = useCallback(async () => {
     try {
-      const res = await api.get("/expenses", {
-        headers: { Authorization: localStorage.getItem("token") },
-      });
+      const res = await api.get("/expenses");
       dispatch(setExpenses(res.data || []));
     } catch (err) {
       console.error("Error loading expenses:", err);
     }
   }, [dispatch]);
 
-  // ✅ FIX: Add load to dependency array
   useEffect(() => {
     load();
   }, [load]);
 
-  // ✅ FIX: Wrap applyFilter in useCallback to make it stable
   const applyFilter = useCallback(() => {
     let data = [...expenses];
 
@@ -60,12 +57,10 @@ export default function Reports() {
     setFiltered(data);
   }, [expenses, filterType, selectedMonth, selectedYear]);
 
-  // ✅ FIX: Add applyFilter to dependency array
   useEffect(() => {
     applyFilter();
   }, [applyFilter]);
 
-  // ✅ Dynamically build category totals from actual data
   const categoryTotals = filtered.reduce((acc, e) => {
     const cat = e.category || "other";
     acc[cat] = (acc[cat] || 0) + Number(e.price);
@@ -76,7 +71,17 @@ export default function Reports() {
 
   return (
     <div style={styles.page}>
-      <h2 style={styles.title}>📊 Reports Dashboard</h2>
+
+      {/* NAVBAR */}
+      <div style={styles.navbar}>
+        <button style={styles.homeBtn} onClick={() => navigate("/landing")}>
+          🏠 Home
+        </button>
+        <h2 style={styles.title}>📊 Reports Dashboard</h2>
+        <button style={styles.addBtn} onClick={() => navigate("/add")}>
+          ➕ Add Expense
+        </button>
+      </div>
 
       {/* FILTER SECTION */}
       <div style={styles.filterBox}>
@@ -124,7 +129,7 @@ export default function Reports() {
         )}
       </div>
 
-      {/* ✅ DYNAMIC CATEGORY CARDS */}
+      {/* DYNAMIC CATEGORY CARDS */}
       <div style={styles.cardsContainer}>
         {Object.keys(categoryTotals).length === 0 ? (
           <p style={{ color: "#888", gridColumn: "1/-1", textAlign: "center" }}>
@@ -152,6 +157,7 @@ export default function Reports() {
       <div style={styles.totalBox}>
         💰 Total: {total.toFixed(2)} OMR
       </div>
+
     </div>
   );
 }
@@ -162,12 +168,40 @@ const styles = {
     padding: 30,
     background: "linear-gradient(135deg, #eef2f3, #dfe9f3)",
   },
+  navbar: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 30,
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  homeBtn: {
+    padding: "10px 20px",
+    background: "#2c3e50",
+    color: "white",
+    border: "none",
+    borderRadius: 8,
+    cursor: "pointer",
+    fontSize: 14,
+    fontWeight: "bold",
+  },
+  addBtn: {
+    padding: "10px 20px",
+    background: "#27ae60",
+    color: "white",
+    border: "none",
+    borderRadius: 8,
+    cursor: "pointer",
+    fontSize: 14,
+    fontWeight: "bold",
+  },
   title: {
     textAlign: "center",
-    marginBottom: 30,
     color: "#2c3e50",
     fontSize: 28,
     fontWeight: "bold",
+    margin: 0,
   },
   filterBox: {
     display: "flex",

@@ -1,3 +1,4 @@
+// Manar Al-Khatri
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
